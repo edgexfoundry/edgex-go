@@ -81,6 +81,21 @@ func TestFlattenKeys(t *testing.T) {
 			nil, true,
 		},
 		{
+			"slash-only field name is rejected",
+			"edgex/v4/test", map[string]any{"/": "DEBUG"},
+			nil, true,
+		},
+		{
+			"repeated slash field name is rejected",
+			"edgex/v4/test", map[string]any{"//": "DEBUG"},
+			nil, true,
+		},
+		{
+			"requested key with dot component is rejected",
+			"edgex/v4/test/..", map[string]any{"value": "DEBUG"},
+			nil, true,
+		},
+		{
 			"field name with invalid character in nested level is rejected",
 			"edgex/v4/test", map[string]any{"ok": map[string]any{"bad+name": "DEBUG"}},
 			nil, true,
