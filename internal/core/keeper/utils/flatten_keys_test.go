@@ -66,6 +66,21 @@ func TestFlattenKeys(t *testing.T) {
 			nil, true,
 		},
 		{
+			"dot field name is rejected",
+			"edgex/v4/test", map[string]any{".": "DEBUG"},
+			nil, true,
+		},
+		{
+			"dot dot field name is rejected",
+			"edgex/v4/test", map[string]any{"..": "DEBUG"},
+			nil, true,
+		},
+		{
+			"dot component inside a field name is rejected",
+			"edgex/v4/test", map[string]any{"a/../b": "DEBUG"},
+			nil, true,
+		},
+		{
 			"field name with invalid character in nested level is rejected",
 			"edgex/v4/test", map[string]any{"ok": map[string]any{"bad+name": "DEBUG"}},
 			nil, true,
@@ -89,4 +104,10 @@ func TestFlattenKeys(t *testing.T) {
 			assert.Equal(t, testCase.expected, keys)
 		})
 	}
+}
+
+func TestFlattenKeysReportsEmptyFieldName(t *testing.T) {
+	_, err := FlattenKeys("edgex/v4/test", map[string]any{"": "DEBUG"})
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "invalid key field name ''")
 }

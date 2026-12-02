@@ -8,6 +8,7 @@ package utils
 import (
 	"fmt"
 	"path"
+	"strings"
 
 	"github.com/edgexfoundry/go-mod-core-contracts/v4/errors"
 
@@ -40,7 +41,7 @@ func FlattenKeys(key string, value any) ([]string, errors.EdgeX) {
 }
 
 func flattenKeys(currentKey string, value any, keys *[]string, offending *string) error {
-	switch v := value.(type) {
+	switch value.(type) {
 	case bool, int, int8, int16, int32, int64, uint, uint8, uint16, uint32, uint64, float32, float64, string, []any:
 		if !constants.KeyAllowedCharsRegex.MatchString(currentKey) {
 			*offending = currentKey
@@ -48,10 +49,19 @@ func flattenKeys(currentKey string, value any, keys *[]string, offending *string
 		}
 		*keys = append(*keys, currentKey)
 	case map[string]any:
-		for innerKey, element := range v {
+		for innerKey, element := range value.(map[string]any) {
 			if innerKey == "" {
-				*offending = currentKey
+				*offending = innerKey
 				return errors.NewCommonEdgeX(errors.KindContractInvalid, "empty field name", nil)
+			}
+			// path.Join (used by the Postgres client) cleans "." and ".."
+			// components, so such a field name derives a key that differs from
+			// the literal traversal the Redis client performs and may fall
+			// outside the requested subtree. Reject it instead of validating a
+			// key that is not the key that gets written.
+			if hasDotPathComponent(innerKey) {
+				*offending = innerKey
+				return errors.NewCommonEdgeX(errors.KindContractInvalid, "dot path component", nil)
 			}
 			// skip empty inner objects, mirroring the database traversal which
 			// does not create keys for them
@@ -67,4 +77,15 @@ func flattenKeys(currentKey string, value any, keys *[]string, offending *string
 		return errors.NewCommonEdgeX(errors.KindContractInvalid, "unsupported value type", nil)
 	}
 	return nil
+}
+
+// hasDotPathComponent reports whether a field name contains a "." or ".."
+// path component.
+func hasDotPathComponent(fieldName string) bool {
+	for _, component := range strings.Split(fieldName, "/") {
+		if component == "." || component == ".." {
+			return true
+		}
+	}
+	return false
 }
