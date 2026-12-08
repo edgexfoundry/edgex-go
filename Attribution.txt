@@ -74,6 +74,9 @@ https://github.com/davecgh/go-spew/blob/master/LICENSE
 edgexfoundry/go-mod-registry (Apache 2.0) https://github.com/edgexfoundry/go-mod-registry/v4
 https://github.com/edgexfoundry/go-mod-registry/blob/master/LICENSE
 
+github.com/ebitengine/purego (Apache 2.0) - https://github.com/ebitengine/purego
+https://github.com/ebitengine/purego/blob/main/LICENSE
+
 github.com/fsnotify/fsnotify (BSD-3) - REPOURL
 https://github.com/fsnotify/fsnotify/blob/main/LICENSE
 
@@ -117,6 +120,9 @@ github.com/go-openapi/loads (Apache 2.0) - https://github.com/go-openapi/loads
 https://github.com/go-openapi/loads/blob/master/LICENSE
 
 github.com/go-openapi/runtime (Apache 2.0) - https://github.com/go-openapi/runtime
+https://github.com/go-openapi/runtime/blob/master/LICENSE
+
+github.com/go-openapi/runtime/server-middleware (Apache 2.0) - https://github.com/go-openapi/runtime
 https://github.com/go-openapi/runtime/blob/master/LICENSE
 
 github.com/go-openapi/spec (Apache 2.0) - https://github.com/go-openapi/spec
@@ -293,6 +299,9 @@ https://github.com/power-devops/perfstat/blob/main/LICENSE
 github.com/shirou/gopsutil/v3 (BSD) - https://github.com/shirou/gopsutil
 https://github.com/shirou/gopsutil/blob/master/LICENSE
 
+github.com/shirou/gopsutil/v4 (BSD) - https://github.com/shirou/gopsutil
+https://github.com/shirou/gopsutil/blob/master/LICENSE
+
 github.com/shoenig/go-m1cpu (Mozilla Public License 2.0) - https://github.com/shoenig/go-m1cpu
 https://github.com/shoenig/go-m1cpu/blob/main/LICENSE
 
@@ -336,6 +345,9 @@ go.mozilla.org/pkcs7 (MIT) - https://github.com/mozilla-services/pkcs7
 https://github.com/mozilla-services/pkcs7/blob/master/LICENSE
 
 go.opentelemetry.io/otel (Apache 2.0) - https://github.com/open-telemetry/opentelemetry-go
+https://github.com/open-telemetry/opentelemetry-go/blob/main/LICENSE
+
+go.opentelemetry.io/otel/log (Apache 2.0) - https://github.com/open-telemetry/opentelemetry-go
 https://github.com/open-telemetry/opentelemetry-go/blob/main/LICENSE
 
 go.opentelemetry.io/otel/metric (Apache 2.0) - https://github.com/open-telemetry/opentelemetry-go
@@ -429,6 +441,9 @@ github.com/go-viper/mapstructure/v2 (MIT) https://github.com/go-viper/mapstructu
 https://github.com/go-viper/mapstructure/blob/main/LICENSE
 
 github.com/openziti/channel/v4 (Apache 2.0) https://github.com/openziti/channel
+https://github.com/openziti/channel/blob/main/LICENSE
+
+github.com/openziti/channel/v5 (Apache 2.0) https://github.com/openziti/channel
 https://github.com/openziti/channel/blob/main/LICENSE
 
 github.com/zitadel/logging (Apache 2.0) https://github.com/zitadel/logging
