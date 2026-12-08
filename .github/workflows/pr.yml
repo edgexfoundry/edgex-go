@@ -1,0 +1,18 @@
+name: PR Check
+on:
+  pull_request:
+    branches: [main]
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  make-test:
+    uses: edgexfoundry/edgex-global-pipelines/.github/workflows/go-make-test.yml@stable
+    with:
+      apt-packages: libzmq3-dev
+    permissions:
+      contents: read
+  docker-build:
+    uses: edgexfoundry/edgex-global-pipelines/.github/workflows/go-docker-build.yml@stable
+    permissions:
+      contents: read
