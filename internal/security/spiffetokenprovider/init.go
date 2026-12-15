@@ -374,6 +374,9 @@ func (b *Bootstrap) seedKnownSecrets(ctx context.Context, lc logger.LoggingClien
 
 	secretConfig.Authentication.AuthToken = privilegedToken
 
+	// the client is per request, so stop its token renewal goroutine when done
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
 	secretClient, err := secrets.NewSecretsClient(ctx, secretConfig, lc, func(string) (string, bool) {
 		return privilegedToken, true
 	})
