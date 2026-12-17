@@ -8,6 +8,7 @@ concurrency:
 jobs:
   make-test:
     uses: edgexfoundry/edgex-global-pipelines/.github/workflows/go-make-test.yml@stable
+    secrets: inherit
     with:
       apt-packages: libzmq3-dev
     permissions:
@@ -16,3 +17,4 @@ jobs:
     uses: edgexfoundry/edgex-global-pipelines/.github/workflows/go-docker-build.yml@stable
     permissions:
       contents: read
+      packages: write
