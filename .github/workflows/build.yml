@@ -1,0 +1,46 @@
+name: Build
+on:
+  push:
+    branches: [main, odessa, palau]
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Commit to build (release build)
+        type: string
+        required: true
+# Run the pushes of a branch one at a time, so an older commit never publishes after a newer one.
+# Like dev-tag, only the newest pending run is kept. Release builds get their own group, so a push never cancels them.
+concurrency:
+  group: build-${{ github.event_name == 'push' && github.ref || github.run_id }}
+  cancel-in-progress: false
+jobs:
+  make-test:
+    if: github.event_name == 'push'
+    uses: edgexfoundry/edgex-global-pipelines/.github/workflows/go-make-test.yml@stable
+    with:
+      apt-packages: libzmq3-dev
+    secrets: inherit
+    permissions:
+      contents: read
+      id-token: write
+  dev-tag:
+    if: github.repository_owner == 'edgexfoundry' && github.event_name == 'push'
+    uses: edgexfoundry/edgex-global-pipelines/.github/workflows/dev-tag.yml@stable
+    permissions:
+      contents: write
+  docker-build:
+    needs: [make-test, dev-tag]
+    # Push only after the tests pass and the commit is tagged. Both jobs are skipped on workflow_dispatch.
+    # A dev-tag run cancelled by a newer push leaves its commit untagged, so do not build it.
+    if: >-
+      ${{ github.repository_owner == 'edgexfoundry' && !cancelled()
+      && contains(fromJSON('["success","skipped"]'), needs.make-test.result)
+      && contains(fromJSON('["success","skipped"]'), needs.dev-tag.result) }}
+    uses: edgexfoundry/edgex-global-pipelines/.github/workflows/go-docker-build.yml@stable
+    with:
+      push: true
+      commit: ${{ inputs.commit }}
+    secrets: inherit
+    permissions:
+      contents: read
+      packages: write
