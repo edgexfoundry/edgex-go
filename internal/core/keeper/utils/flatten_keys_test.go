@@ -46,6 +46,26 @@ func TestFlattenKeys(t *testing.T) {
 			[]string(nil), false,
 		},
 		{
+			"null leaf value creates no key",
+			"edgex/v4/test", map[string]any{"a": nil, "b": 1},
+			[]string{"edgex/v4/test/b"}, false,
+		},
+		{
+			"null only value creates no keys",
+			"edgex/v4/test", map[string]any{"a": nil},
+			[]string(nil), false,
+		},
+		{
+			"field names deriving the same key are rejected",
+			"edgex/v4/test", map[string]any{"a": 1, "a/": 2},
+			nil, true,
+		},
+		{
+			"field names deriving the same key across levels are rejected",
+			"edgex/v4/test", map[string]any{"x": map[string]any{"a": 1}, "x/a/": 2},
+			nil, true,
+		},
+		{
 			"field name with colon is rejected",
 			"edgex/v4/test", map[string]any{"Log:Level": "DEBUG"},
 			nil, true,
@@ -125,4 +145,10 @@ func TestFlattenKeysReportsEmptyFieldName(t *testing.T) {
 	_, err := FlattenKeys("edgex/v4/test", map[string]any{"": "DEBUG"})
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "invalid key field name ''")
+}
+
+func TestFlattenKeysReportsDuplicateKey(t *testing.T) {
+	_, err := FlattenKeys("edgex/v4/test", map[string]any{"a": 1, "a/": 2})
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "derives the child key 'edgex/v4/test/a' from more than one field name")
 }

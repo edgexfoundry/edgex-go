@@ -29,7 +29,10 @@ import (
 // requested key itself must also not contain "." or ".." components, and a
 // field name must resolve to a strict descendant of the requested key,
 // otherwise path.Join would write outside of, or back onto, the requested
-// subtree while the Redis client stores the literal key.
+// subtree while the Redis client stores the literal key. A JSON null value
+// derives no key and is skipped, as in the database traversal, and two field
+// names must not derive the same key (e.g. "a" and "a/"), because the database
+// clients would then store either value depending on the map iteration order.
 func FlattenKeys(key string, value any) ([]string, errors.EdgeX) {
 	if hasDotPathComponent(key) {
 		// path.Join (used by the Postgres client) cleans "." and ".."
@@ -45,6 +48,10 @@ func FlattenKeys(key string, value any) ([]string, errors.EdgeX) {
 		return nil, errors.NewCommonEdgeX(errors.KindContractInvalid,
 			fmt.Sprintf("flatten value contains an invalid key field name '%s' for key '%s': %s", offending, key, err.Error()), nil)
 	}
+	if duplicate, ok := findDuplicateKey(keys); ok {
+		return nil, errors.NewCommonEdgeX(errors.KindContractInvalid,
+			fmt.Sprintf("flatten value for key '%s' derives the child key '%s' from more than one field name", key, duplicate), nil)
+	}
 	if len(keys) == 0 {
 		// the value is an empty JSON object, which creates no keys
 		return keys, nil
@@ -54,6 +61,9 @@ func FlattenKeys(key string, value any) ([]string, errors.EdgeX) {
 
 func flattenKeys(currentKey string, value any, keys *[]string, offending *string) error {
 	switch value.(type) {
+	case nil:
+		// JSON null; the database clients write no key for it
+		return nil
 	case bool, int, int8, int16, int32, int64, uint, uint8, uint16, uint32, uint64, float32, float64, string, []any:
 		if !constants.KeyAllowedCharsRegex.MatchString(currentKey) {
 			*offending = currentKey
@@ -101,6 +111,18 @@ func isStrictDescendant(parent, child string) bool {
 		return child != "/" && strings.HasPrefix(child, "/")
 	}
 	return strings.HasPrefix(child, parent+"/")
+}
+
+// findDuplicateKey returns the first key that occurs more than once in keys.
+func findDuplicateKey(keys []string) (string, bool) {
+	seen := make(map[string]struct{}, len(keys))
+	for _, k := range keys {
+		if _, ok := seen[k]; ok {
+			return k, true
+		}
+		seen[k] = struct{}{}
+	}
+	return "", false
 }
 
 // hasDotPathComponent reports whether a field name contains a "." or ".."

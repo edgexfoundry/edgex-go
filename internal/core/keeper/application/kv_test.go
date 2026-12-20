@@ -45,4 +45,23 @@ func TestAddKeysFlattenValidation(t *testing.T) {
 	keys, err = AddKeys(models.KVS{Key: "edgex/v4/test", Value: map[string]any{"MaxEventSize": 25000}}, true, dic2)
 	assert.NoError(t, err)
 	assert.Equal(t, []models.KeyOnly{"edgex/v4/test/MaxEventSize"}, keys)
+
+	// a JSON null leaf derives no key and must not keep the request from the database
+	keys, err = AddKeys(models.KVS{Key: "edgex/v4/test", Value: map[string]any{"a": nil, "MaxEventSize": 25000}}, true, dic2)
+	assert.NoError(t, err)
+	assert.Equal(t, []models.KeyOnly{"edgex/v4/test/MaxEventSize"}, keys)
+	dbClientMock2.AssertCalled(t, "AddKeeperKeys", mock.Anything, true)
+
+	// two field names deriving the same key would make the stored value depend
+	// on the map iteration order, so the request is refused before any database call
+	dbClientMock3 := &dbMock.DBClient{}
+	dic3 := di.NewContainer(di.ServiceConstructorMap{
+		container.DBClientInterfaceName: func(get di.Get) interface{} {
+			return dbClientMock3
+		},
+	})
+	keys, err = AddKeys(models.KVS{Key: "edgex/v4/test", Value: map[string]any{"a": 1, "a/": 2}}, true, dic3)
+	assert.Error(t, err)
+	assert.Nil(t, keys)
+	dbClientMock3.AssertNotCalled(t, "AddKeeperKeys", mock.Anything, true)
 }
