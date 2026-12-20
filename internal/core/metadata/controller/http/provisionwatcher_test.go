@@ -756,6 +756,12 @@ func TestProvisionWatcherController_PatchProvisionWatcher(t *testing.T) {
 		errors.NewCommonEdgeX(errors.KindEntityDoesNotExist, fmt.Sprintf("device profile '%s' does not exists",
 			notFountProfileName), nil))
 
+	// The device profile assigned by the patch does not exist, so the watcher is not updated at all
+	nonexistentProfile := "nonexistentProfile"
+	invalidNonexistentProfile := testReq
+	invalidNonexistentProfile.ProvisionWatcher.DiscoveredDevice.ProfileName = &nonexistentProfile
+	dbClientMock.On("DeviceProfileNameExists", nonexistentProfile).Return(false, nil)
+
 	dic.Update(di.ServiceConstructorMap{
 		container.DBClientInterfaceName: func(get di.Get) interface{} {
 			return dbClientMock
@@ -781,6 +787,7 @@ func TestProvisionWatcherController_PatchProvisionWatcher(t *testing.T) {
 		{"Invalid - no id and name", []requests.UpdateProvisionWatcherRequest{invalidNoIdAndName}, http.StatusBadRequest, http.StatusBadRequest},
 		{"Invalid - not found service", []requests.UpdateProvisionWatcherRequest{notFoundService}, http.StatusMultiStatus, http.StatusNotFound},
 		{"Invalid - not found profile", []requests.UpdateProvisionWatcherRequest{notFoundProfile}, http.StatusMultiStatus, http.StatusNotFound},
+		{"Invalid - nonexistent profile", []requests.UpdateProvisionWatcherRequest{invalidNonexistentProfile}, http.StatusMultiStatus, http.StatusNotFound},
 	}
 	for _, testCase := range tests {
 		t.Run(testCase.name, func(t *testing.T) {
