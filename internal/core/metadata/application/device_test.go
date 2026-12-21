@@ -339,7 +339,7 @@ func assertProfileDeletionBlocked(t *testing.T, dic *di.Container, writing <-cha
 
 	select {
 	case <-deleted:
-		t.Fatal("the device profile deletion should be blocked by the in-flight device write")
+		t.Fatal("the device profile deletion should be blocked by the in-flight write")
 	case <-time.After(100 * time.Millisecond):
 	}
 

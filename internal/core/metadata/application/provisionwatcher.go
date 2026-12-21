@@ -26,6 +26,12 @@ import (
 // AddProvisionWatcher function accepts the new provision watcher model from the controller function
 // and then invokes AddProvisionWatcher function of infrastructure layer to add new device service
 func AddProvisionWatcher(pw models.ProvisionWatcher, ctx context.Context, dic *di.Container) (id string, err errors.EdgeX) {
+	// Block the deletion of the device profile until the provision watcher is written, the deletion check
+	// cannot see the reference from the provision watcher which is not in the database yet
+	profileAssignmentLock := container.ProfileAssignmentLockFrom(dic.Get)
+	profileAssignmentLock.RLock()
+	defer profileAssignmentLock.RUnlock()
+
 	dbClient := container.DBClientFrom(dic.Get)
 	lc := bootstrapContainer.LoggingClientFrom(dic.Get)
 	correlationId := correlation.FromContext(ctx)
@@ -171,8 +177,26 @@ func DeleteProvisionWatcherByName(ctx context.Context, name string, dic *di.Cont
 
 // PatchProvisionWatcher executes the PATCH operation with the provisionWatcher DTO to replace the old data
 func PatchProvisionWatcher(ctx context.Context, dto dtos.UpdateProvisionWatcher, dic *di.Container) errors.EdgeX {
+	// Block the deletion of the device profile until the provision watcher is updated, the deletion check
+	// cannot see the reference from the provision watcher which is not updated in the database yet
+	profileAssignmentLock := container.ProfileAssignmentLockFrom(dic.Get)
+	profileAssignmentLock.RLock()
+	defer profileAssignmentLock.RUnlock()
+
 	dbClient := container.DBClientFrom(dic.Get)
 	lc := bootstrapContainer.LoggingClientFrom(dic.Get)
+
+	// Check the associated ProfileName existence, the same check AddProvisionWatcher performs.
+	// Otherwise a nonexistent device profile is assigned to the provision watcher, and the devices
+	// discovered by it can no longer be created with the profile.
+	if dto.DiscoveredDevice.ProfileName != nil {
+		exists, edgeXerr := dbClient.DeviceProfileNameExists(*dto.DiscoveredDevice.ProfileName)
+		if edgeXerr != nil {
+			return errors.NewCommonEdgeXWrapper(edgeXerr)
+		} else if !exists {
+			return errors.NewCommonEdgeX(errors.KindEntityDoesNotExist, fmt.Sprintf("device profile '%s' does not exists", *dto.DiscoveredDevice.ProfileName), nil)
+		}
+	}
 
 	pw, err := provisionWatcherByDTO(dbClient, dto)
 	if err != nil {
