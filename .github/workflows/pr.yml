@@ -13,6 +13,7 @@ jobs:
       apt-packages: libzmq3-dev
     permissions:
       contents: read
+      id-token: write
   docker-build:
     uses: edgexfoundry/edgex-global-pipelines/.github/workflows/go-docker-build.yml@stable
     permissions:
