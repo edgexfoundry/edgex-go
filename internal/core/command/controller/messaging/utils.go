@@ -76,7 +76,7 @@ func getCommandQueryResponseEnvelope(requestEnvelope types.MessageEnvelope, devi
 			if offsetRaw, ok := requestEnvelope.QueryParams[common.Offset]; ok {
 				offset, err = strconv.Atoi(offsetRaw)
 				if err != nil {
-					return types.MessageEnvelope{}, fmt.Errorf("failed to convert 'offset' query parameter to intger: %s", err.Error())
+					return types.MessageEnvelope{}, fmt.Errorf("failed to convert 'offset' query parameter to integer: %s", err.Error())
 				}
 			}
 			if limitRaw, ok := requestEnvelope.QueryParams[common.Limit]; ok {
@@ -85,6 +85,15 @@ func getCommandQueryResponseEnvelope(requestEnvelope types.MessageEnvelope, devi
 					return types.MessageEnvelope{}, fmt.Errorf("failed to convert 'limit' query parameter to integer: %s", err.Error())
 				}
 			}
+		}
+
+		// Reject out-of-range pagination before querying, matching the REST AllCommands endpoint
+		// which rejects a negative offset and a limit below -1 (where -1 means no limit).
+		if offset < 0 {
+			return types.MessageEnvelope{}, fmt.Errorf("invalid 'offset' query parameter: %d must be greater than or equal to 0", offset)
+		}
+		if limit < -1 {
+			return types.MessageEnvelope{}, fmt.Errorf("invalid 'limit' query parameter: %d must be greater than or equal to -1", limit)
 		}
 
 		commands, totalCounts, edgexError := application.AllCommands(offset, limit, dic)

@@ -394,6 +394,43 @@ func testCommandRequestPayload() types.MessageEnvelope {
 	return payload
 }
 
+func Test_getCommandQueryResponseEnvelope_rejectsOutOfRangePagination(t *testing.T) {
+	// Out-of-range offset/limit must be rejected before core-metadata is queried, matching the
+	// REST AllCommands endpoint. AllDevices is registered for the offending arguments so that, if
+	// the validation is missing, the query returns gracefully instead of panicking the mock; the
+	// AssertNotCalled check is then what reports the real failure.
+	tests := []struct {
+		name        string
+		queryParams map[string]string
+		offsetArg   int
+		limitArg    int
+		errContains string
+	}{
+		{"negative offset", map[string]string{common.Offset: "-1"}, -1, common.DefaultLimit, "offset"},
+		{"limit below -1", map[string]string{common.Limit: "-2"}, common.DefaultOffset, -2, "limit"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dc := &clientMocks.DeviceClient{}
+			dc.On("AllDevices", context.Background(), []string(nil), tt.offsetArg, tt.limitArg).
+				Return(responses.MultiDevicesResponse{}, edgexErr.NewCommonEdgeX(edgexErr.KindServerError, "core-metadata should not be queried with out-of-range pagination", nil))
+			dic := di.NewContainer(di.ServiceConstructorMap{
+				bootstrapContainer.DeviceClientName: func(get di.Get) interface{} {
+					return dc
+				},
+			})
+
+			payload := types.NewMessageEnvelopeForRequest(nil, tt.queryParams)
+
+			_, err := getCommandQueryResponseEnvelope(payload, common.All, dic)
+
+			require.Error(t, err)
+			require.Contains(t, err.Error(), tt.errContains)
+			dc.AssertNotCalled(t, "AllDevices", context.Background(), []string(nil), tt.offsetArg, tt.limitArg)
+		})
+	}
+}
+
 // newCommandRequestDIC builds a DIC and MessageClient that runs runRequest before responding to
 // Request. Shared helper for the concurrency tests below.
 func newCommandRequestDIC(t *testing.T, runRequest func(args mock.Arguments)) (*di.Container, *internalMessagingMocks.MessageClient) {
